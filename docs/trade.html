@@ -239,6 +239,8 @@ body.on-trade .tabj{display:inline-flex}
 .rsrow{display:flex;gap:6px;align-items:center;margin:5px 0}.rsrow input[type=text]{flex:1;min-width:0;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}
 .rsrow .btn{padding:5px 8px;flex:0 0 auto;font-size:calc(var(--fs)*12px)}.rsrow{gap:4px}.rsrow input[type=text]{font-size:calc(var(--fs)*14px)}
 #tr-cloud{overflow-wrap:anywhere}#tr-cloud input{width:100%;box-sizing:border-box;margin:4px 0}
+.trhab{border:1.5px solid var(--neg);border-radius:10px;padding:6px 12px;margin:8px 0 10px;background:var(--panel)}.trhab summary{cursor:pointer;font-weight:700;color:var(--neg);padding:4px 0}.trhab p,.trhab li{line-height:1.6;margin:4px 0}.trhab ol{padding-left:1.4em;margin:4px 0 8px}.trhabwhy{background:var(--negbg);border-radius:8px;padding:6px 10px}
+.trhabsvg{display:block;width:100%;max-width:440px;margin:6px auto}.trhabsvg .hm{stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4}.trhabsvg .hp{fill:none;stroke:var(--fg);stroke-width:2.5;stroke-linejoin:round}.trhabsvg .hx{fill:var(--neg)}.trhabsvg .ho{fill:var(--pos)}.trhabsvg text{font-size:11px;font-weight:700}.trhabsvg .ht{fill:var(--accent)}.trhabsvg .hxt{fill:var(--neg)}.trhabsvg .hot{fill:var(--pos)}
 .trmsg{padding:12px 14px;border-radius:10px;margin:10px 0;font-size:calc(var(--fs)*15px);line-height:1.6}.trmsg.neg{background:var(--negbg)}.trmsg.pos{background:var(--posbg)}
 .trapps{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
 .trform{display:flex;flex-direction:column;gap:10px;max-width:520px}
@@ -2126,6 +2128,31 @@ let TRS = {status: 'start'};   // チェックの進み具合（画面を開き�
 const IS_TABLET = (() => { try { return matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) >= 700; } catch (e) { return false; } })();
 const TR_PASS_MIN = 30;   // 通過してからこの分数のうちに開き直したときは、チェックを飛ばして続きから（楽天のアプリから戻ったときなど）
 
+/* よくある負けパターン（2026-11-30 オーナー指定「よくあること。精査して分かりやすく、最初のチェックの背景に」）
+   上下に大きく振れながら上がる日に：上で買う→押し目で怖くなって売る（1日の上限を超える）→「まだ下がる」とショート→また上がる */
+let TR_HAB = null;   // 開閉（null＝自動：チェックの始め・1問目・ストップのときは開く）
+function trHabitHtml(open) {
+  const svg = `<svg class="trhabsvg" viewBox="0 0 330 128" role="img" aria-label="上で買い、下で売ってしまう図">
+    <line class="hm" x1="8" y1="104" x2="322" y2="40"/><text class="ht" x="250" y="66">中期の線</text>
+    <polyline class="hp" points="8,108 52,62 84,96 130,48 162,88 208,36 240,72 286,24 322,42"/>
+    <circle class="hx" cx="130" cy="48" r="7"/><text class="hxt" x="96" y="20">✕ 上がってから買う</text>
+    <circle class="hx" cx="162" cy="88" r="7"/><text class="hxt" x="112" y="118">✕ 怖くて売る・ショート</text>
+    <circle class="ho" cx="240" cy="72" r="7"/><text class="hot" x="246" y="100">○ 下げ止まり</text><text class="hot" x="246" y="114">＋GCで買う</text></svg>`;
+  return `<details class="trhab" id="tr-hab"${open ? ' open' : ''}><summary>⚠ よくある負けパターン（入る前に読む）</summary>
+    <p><b>上下に大きく振れながら上がる日</b>に、こうなりやすい：</p>
+    <ol class="trhabflow"><li><b class="neg">上がったところで買う</b>（高値づかみ）</li>
+      <li>ふつうの押し目なのに「もっと下がる」と<b class="neg">怖くなって売る</b>。決めた損切りより前、または1日の損失上限を超えてから</li>
+      <li>「まだ下がる」と<b class="neg">ショート</b> → 流れは上なので、また上がって損切り</li></ol>
+    ${svg}
+    <p class="trhabwhy">波は分かっていた。負けた理由は<b>入る場所</b>（上で買った）と、<b>怖さで手放した</b>こと。上で買うと、ふつうの押し目でも損が大きく見えて耐えられない。</p>
+    <div class="grp pos">入る前に決めること</div>
+    <ol class="trhabrule"><li><b>買うのは下がってきたところ</b>：中期の線（ボリンジャーの真ん中・25本線）・前の安値・−2σまで来て下げ止まり、MACDのゴールデンクロスが確定してから。上がったところは追わない</li>
+      <li><b>損切りは入る前に値段で決める</b>：前の安値の少し下。そこまでの損が許せる額に収まるロット数にする（CFD計算タブ）。決めた値段までは怖くても切らない、決めた値段に来たら必ず切る</li>
+      <li><b>上げの日は売らない</b>：損切りの直後に逆の方向へ入らない（ドテン禁止）。入り直すのは同じ方向で、また下で止まってから</li>
+      <li><b>1日の損失上限に来たら、その日は終わり</b></li></ol></details>`;
+}
+document.addEventListener('click', e => { const sm = e.target.closest('#tr-hab > summary'); if (sm) TR_HAB = !sm.parentNode.open; });
+
 function trStart() {
   const nFlip = 3 + Math.floor(Math.random() * 4);   // 全問のうち3〜6問を逆の聞き方に
   const idx = TR_Q.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, nFlip);
@@ -2159,7 +2186,8 @@ function renderTrCheck() {
   const pg = $('#p-trade'), gate = TRS.status !== 'done';
   if (pg) { if (pg.classList.contains('trgate') && !gate) setTimeout(() => scrollTo(0, 0), 30); pg.classList.toggle('trgate', gate); if (!gate) pg.classList.remove('trrec'); }
   const today = trGet('trChecks', []).filter(c => isoD(new Date(c.t)) === trToday());
-  const head = `<h2>トレード前チェック</h2><p class="note">${TR_Q.length}問に「はい」「いいえ」で答えます。毎回いくつかの質問は逆の聞き方になるので、よく読んで答えてください。今日のチェック：通過 ${today.filter(c => c.ok).length}回・中止 ${today.filter(c => !c.ok).length}回</p>${TRS.status !== 'done' ? `<p class="note">チェックを通過すると、今日の時間割・判断材料・アプリを開くボタンが表示されます。</p>` : ''}`;
+  const habOpen = TR_HAB ?? (TRS.status === 'start' || TRS.status === 'stop' || (TRS.status === 'q' && TRS.i === 0));
+  const head = `<h2>トレード前チェック</h2>${trHabitHtml(habOpen)}<p class="note">${TR_Q.length}問に「はい」「いいえ」で答えます。毎回いくつかの質問は逆の聞き方になるので、よく読んで答えてください。今日のチェック：通過 ${today.filter(c => c.ok).length}回・中止 ${today.filter(c => !c.ok).length}回</p>${TRS.status !== 'done' ? `<p class="note">チェックを通過すると、今日の時間割・判断材料・アプリを開くボタンが表示されます。</p>` : ''}`;
   const recOnly = TRS.status !== 'done' ? `<p class="trrecbtn"><button class="btn" id="tr-reconly" type="button">📝 損益の記録だけする（取引はしない）</button></p>` : '';
   if (TRS.status === 'start') {
     box.innerHTML = head + (left > 0
@@ -2182,7 +2210,7 @@ function renderTrCheck() {
     box.innerHTML = head + `<div class="trmsg neg"><b>ストップ：今は取引しないでください</b><br>${q.stop}${q.cool ? `<br><small>${q.cool >= 60 ? '1時間' : q.cool + '分'}たつまで、チェックをやり直せません。</small>` : ''}</div>
       <button class="btn trbig" id="tr-reset" type="button" ${left > 0 ? 'disabled' : ''}>${left > 0 ? `あと約${left}分` : '最初からやり直す'}</button>` + recOnly;
   } else if (TRS.status === 'done') {
-    box.innerHTML = (TRS.tablet ? `<p class="note trtab">iPad ではトレード前チェックを省いて、すぐチャートを表示しています。<button class="btn" id="tr-docheck" type="button">チェックをする</button></p>` : head + `<div class="trmsg pos"><b>準備OK</b>${TRS.resumed ? `（${new Date(TRS.resumed).toTimeString().slice(0, 5)}に通過。${TR_PASS_MIN}分以内なので続きから表示）` : ''}<br>${TR_Q.length}問すべて確認できました。アプリを開く前に、下の判断材料と自分の根拠が合っているか確かめましょう。</div>`) + `
+    box.innerHTML = (TRS.tablet ? `<p class="note trtab">iPad ではトレード前チェックを省いて、すぐチャートを表示しています。<button class="btn" id="tr-docheck" type="button">チェックをする</button></p>${trHabitHtml(TR_HAB ?? false)}` : head + `<div class="trmsg pos"><b>準備OK</b>${TRS.resumed ? `（${new Date(TRS.resumed).toTimeString().slice(0, 5)}に通過。${TR_PASS_MIN}分以内なので続きから表示）` : ''}<br>${TR_Q.length}問すべて確認できました。アプリを開く前に、下の判断材料と自分の根拠が合っているか確かめましょう。</div>`) + `
       ${trMaterialsHtml()}
       <div class="note" id="trp-msg" style="display:none"></div>`;   // 「今回の根拠をチェック」は下の「損益を記録」と同じ内容なので削除（2026-11-25 オーナー指定「シンプルに」）。方向・根拠は記録フォームで選ぶ
     trMountTv();
