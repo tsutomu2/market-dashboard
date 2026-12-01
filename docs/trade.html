@@ -241,6 +241,12 @@ body.on-trade .tabj{display:inline-flex}
 #tr-cloud{overflow-wrap:anywhere}#tr-cloud input{width:100%;box-sizing:border-box;margin:4px 0}
 .trhab{border:1.5px solid var(--neg);border-radius:10px;padding:6px 12px;margin:8px 0 10px;background:var(--panel)}.trhab summary{cursor:pointer;font-weight:700;color:var(--neg);padding:4px 0}.trhab p,.trhab li{line-height:1.6;margin:4px 0}.trhab ol{padding-left:1.4em;margin:4px 0 8px}.trhabwhy{background:var(--negbg);border-radius:8px;padding:6px 10px}
 .trhabsvg{display:block;width:100%;max-width:440px;margin:6px auto}.trhabsvg .hm{stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4}.trhabsvg .hp{fill:none;stroke:var(--fg);stroke-width:2.5;stroke-linejoin:round}.trhabsvg .hx{fill:var(--neg)}.trhabsvg .ho{fill:var(--pos)}.trhabsvg text{font-size:11px;font-weight:700}.trhabsvg .ht{fill:var(--accent)}.trhabsvg .hxt{fill:var(--neg)}.trhabsvg .hot{fill:var(--pos)}
+.trqfull{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
+.trqtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.trqtop b{font-size:calc(var(--fs)*15px)}.trqtop .trn{margin:0 auto 0 4px;font-size:calc(var(--fs)*14px)}.trqtop .btn{padding:5px 10px;font-size:calc(var(--fs)*12px)}#tr-habbtn{color:var(--neg);border-color:var(--neg)}
+.trqmid{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 0}.trqfull .trq{font-size:calc(var(--fs)*26px);line-height:1.45}.trqfull .note{font-size:calc(var(--fs)*14px)}
+.trqfull .tryn{margin-top:26px}.trqfull .tryn .trbig{min-height:88px;font-size:calc(var(--fs)*24px)}.trqfull .trrecbtn{margin:0;padding-right:90px}
+.trqsecret{position:fixed;right:0;bottom:0;width:80px;height:calc(80px + env(safe-area-inset-bottom));z-index:8;-webkit-tap-highlight-color:transparent}
+#p-trade.trrec .trqfull{display:none}
 .trmsg{padding:12px 14px;border-radius:10px;margin:10px 0;font-size:calc(var(--fs)*15px);line-height:1.6}.trmsg.neg{background:var(--negbg)}.trmsg.pos{background:var(--posbg)}
 .trapps{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
 .trform{display:flex;flex-direction:column;gap:10px;max-width:520px}
@@ -2153,6 +2159,16 @@ function trHabitHtml(open) {
 }
 document.addEventListener('click', e => { const sm = e.target.closest('#tr-hab > summary'); if (sm) TR_HAB = !sm.parentNode.open; });
 
+let TR_SECRET = {n: 0, t: 0};
+function trSecretTap() {   // 隠れコマンド：右下を3秒以内に5回たたくと、チェックを通過したことにする（2026-12-01 オーナー指定）
+  const now = Date.now();
+  TR_SECRET = now - TR_SECRET.t > 3000 ? {n: 1, t: now} : {n: TR_SECRET.n + 1, t: now};
+  if (TR_SECRET.n < 5 || TRS.status !== 'q') return;
+  TR_SECRET = {n: 0, t: 0};
+  const log = trGet('trChecks', []); log.push({t: now, ok: true, skip: true}); trSet('trChecks', log.slice(-200));
+  TRS = {status: 'done'};
+  renderTrCheck();
+}
 function trStart() {
   const nFlip = 3 + Math.floor(Math.random() * 4);   // 全問のうち3〜6問を逆の聞き方に
   const idx = TR_Q.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, nFlip);
@@ -2202,9 +2218,13 @@ function renderTrCheck() {
     if (q.k === 'event') sub = schedText() || '今日は大きな発表の予定はありません（上の「今日の時間割」）。';
     if (q.k === 'env') { try { const sg = buildSignals(), lit = sg.crash.filter(x => x.st === 'on').length, okN = sg.rebound.filter(x => x.st === 'ok').length;
       sub = `参考：今日の構えは「${lit >= JUDGE.defendCrash && okN === 0 ? '守り' : lit <= JUDGE.attackCrash && okN >= JUDGE.attackRebound ? '攻め' : '中立'}」（急落サイン ${lit}/8・反発条件 ${okN}/${sg.rebound.length}）`; } catch (e) { /* データ読み込み前 */ } }
-    box.innerHTML = head + `<div class="trprog"><span style="width:${TRS.i / TR_Q.length * 100}%"></span></div><div class="trn">${TRS.i + 1} / ${TR_Q.length}</div>
-      <div class="trq">${(neg ? q.neg : q.pos).replace(/上がる|上げ/g, w => `<span class="pos">${w}</span>`).replace(/下がる|下げ/g, w => `<span class="neg">${w}</span>`)}</div>${sub ? `<p class="note">${sub}</p>` : ''}
-      <div class="tryn"><button class="btn trbig" data-tra="1" type="button">はい</button><button class="btn trbig" data-tra="0" type="button">いいえ</button></div>` + recOnly;
+    // 質問だけを画面いっぱいに大きく出す（2026-12-01 オーナー指定）。右下の隠れた所を5回たたくとチェックを通過（隠れコマンド）
+    box.innerHTML = head + `<div class="trqfull"><div class="trqtop"><b>チェック</b><span class="trn">${TRS.i + 1} / ${TR_Q.length}</span>
+        <button class="btn" id="tr-habbtn" type="button">⚠ 負けパターン</button><button class="btn" id="tr-tohist" type="button">損益履歴</button></div>
+      <div class="trprog"><span style="width:${TRS.i / TR_Q.length * 100}%"></span></div>
+      <div class="trqmid"><div class="trq">${(neg ? q.neg : q.pos).replace(/上がる|上げ/g, w => `<span class="pos">${w}</span>`).replace(/下がる|下げ/g, w => `<span class="neg">${w}</span>`)}</div>${sub ? `<p class="note">${sub}</p>` : ''}
+      <div class="tryn"><button class="btn trbig" data-tra="1" type="button">はい</button><button class="btn trbig" data-tra="0" type="button">いいえ</button></div></div>
+      ${recOnly}<div class="trqsecret" aria-hidden="true"></div></div>`;
   } else if (TRS.status === 'stop') {
     const q = TRS.q;
     box.innerHTML = head + `<div class="trmsg neg"><b>ストップ：今は取引しないでください</b><br>${q.stop}${q.cool ? `<br><small>${q.cool >= 60 ? '1時間' : q.cool + '分'}たつまで、チェックをやり直せません。</small>` : ''}</div>
@@ -3345,6 +3365,9 @@ document.addEventListener('click', e => {
   else if (e.target.closest('#tr-reset')) { TRS = {status: 'start'}; renderTrCheck(); }
   else if (e.target.closest('#tr-docheck')) { TRS = {status: 'start', force: true}; renderTrCheck(); }
   else if (e.target.closest('[data-tra]')) trAnswer(e.target.closest('[data-tra]').dataset.tra === '1');
+  else if (e.target.closest('#tr-habbtn')) openModal('よくある負けパターン', trHabitHtml(true));
+  else if (e.target.closest('#tr-tohist')) { const t = $('.tab[data-page="hist"]'); if (t) t.click(); }
+  else if (e.target.closest('.trqsecret')) trSecretTap();
   else if (e.target.closest('#tr-sign')) { const b = $('#tr-sign'); b.dataset.sign = b.dataset.sign === '-' ? '+' : '-'; b.textContent = b.dataset.sign === '-' ? '負け（−）' : '勝ち（＋）'; b.classList.toggle('neg', b.dataset.sign === '-'); trPreview(); }
   else if (e.target.closest('#tr-save')) trSave();
   else if (e.target.closest('.trmode button')) { TR_MODE = e.target.closest('.trmode button').dataset.mode; trSet('trMode', TR_MODE); $('#tr-diff').innerHTML = ''; trApplyMode(); }
