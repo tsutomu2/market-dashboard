@@ -1703,5 +1703,16 @@
 "eval": -22.45,
 "eval_type": "est",
 "nikkei": 56436.65
+},
+{
+"date": "2026-11-27",
+"sell": 669878,
+"buy": 5321755,
+"sell_shares": 351876,
+"buy_shares": 3264324,
+"src": "jpx",
+"eval": -19.33,
+"eval_type": "est",
+"nikkei": 58711.11
 }
 ]
