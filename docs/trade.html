@@ -214,7 +214,7 @@ body.on-trade .tabj{display:inline-flex}
 .tr1mside .t1s.pos.on{background:var(--pos);color:#fff}.tr1mside .t1s.neg.on{background:var(--neg);color:#fff}.tr1mside .t1s.pos:not(.on){color:var(--pos)}.tr1mside .t1s.neg:not(.on){color:var(--neg)}
 .t1grp.hide{display:none}.t1grp>.grp{display:none}
 .trindseg{display:grid;grid-template-columns:1fr 1fr;width:100%;box-sizing:border-box}.trindseg button{padding:7px 4px;font-size:calc(var(--fs)*12px);white-space:normal;line-height:1.3}
-.trtfseg{display:grid;grid-template-columns:repeat(6,1fr);width:100%;box-sizing:border-box}.trtfseg{position:sticky;top:var(--tabh,48px);z-index:4;box-shadow:0 2px 6px rgba(0,0,0,.12)}.trtfseg button{padding:7px 2px;white-space:nowrap}
+.trsymseg{display:grid;grid-template-columns:repeat(3,1fr);width:100%;box-sizing:border-box;margin-bottom:6px}.trsymseg button{padding:7px 2px;white-space:nowrap;font-weight:700}.trtfseg{display:grid;grid-template-columns:repeat(6,1fr);width:100%;box-sizing:border-box}.trtfseg{position:sticky;top:var(--tabh,48px);z-index:4;box-shadow:0 2px 6px rgba(0,0,0,.12)}.trtfseg button{padding:7px 2px;white-space:nowrap}
 .trtv,#fs-body .tvbox{position:relative}
 .tvvl{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #f59e0b;z-index:2;pointer-events:none;transform:translateX(-1px)}
 .tvvh{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);z-index:3;pointer-events:auto;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none;
@@ -2701,6 +2701,10 @@ const TR_TFS = [['1', '1分足'], ['3', '3分足'], ['5', '5分足'], ['30', '30
 const tfName = tf => (TR_TFS.find(x => x[0] === String(tf)) || ['', `${tf}分足`])[1];
 let TR_IND = trGet('trInd', 'bb') === 'bb' ? 'bb' : 'ma3';   // チャートの線：bb＝ボリンジャー、ma3＝移動平均線3本（5・25・75）。2本（ma）は2026-11-25 オーナー指定で削除し、3本に寄せる
 const TR_MA_COL = {s: '#F6C309', m: '#2196F3', l: '#F23645'};   // 移動平均線の色（TradingView のもとの色）：短期5＝黄・中期25＝青・長期75＝赤
+// チャートの銘柄（2026-12-01 オーナー指定「日経・ゴールド・ビットコインの CFD のグラフを選べるように」）。TradingView の無料の埋め込みで出せる銘柄で代用
+const TR_SYMS = [['nk', '日経225', 'OANDA:JP225USD'], ['gold', 'ゴールド', 'OANDA:XAUUSD'], ['btc', 'ビットコイン', 'BITSTAMP:BTCUSD']];
+let TR_SYM = (TR_SYMS.find(x => x[0] === trGet('trSym', 'nk')) || TR_SYMS[0])[0];
+const trSym = () => TR_SYMS.find(x => x[0] === TR_SYM) || TR_SYMS[0];
 let TR_TF = (TR_TFS.find(x => x[0] === String(trGet('trTf', '3'))) || TR_TFS[1])[0];
 const TR1M_TTL = 30 * 60000;
 let TR1M_SIDE = trGet('tr1mSide', 1) === -1 ? -1 : 1;   // 見えた形の一覧：1＝上げの形、-1＝下げの形を表示（2026-11-25 オーナー指定で切り替え式に）
@@ -2770,10 +2774,11 @@ function tr1mSumHtml() {
 function tr1mHtml() {
   // 見えた形をタップで選ぶ一覧（上げの形・下げの形・注意のチップ、見方）は 2026-11-27 オーナー指定で削除。下の質問の枠（T1Q）で答える
   return `<div id="tr1m">   <!-- 見出し「分足のテクニカル根拠」と説明文は2026-11-25 オーナー指定で削除 -->
+    <div class="seg trsymseg">${TR_SYMS.map(([v, l]) => `<button type="button" class="trsym${TR_SYM === v ? ' on' : ''}" data-sym="${v}">${l}</button>`).join('')}</div>
     <div class="seg trtfseg">${TR_TFS.map(([v, l]) => `<button type="button" class="trtf${TR_TF === v ? ' on' : ''}" data-tf="${v}">${v === 'D' ? l : l.replace('足', '')}</button>`).join('')}</div>
     <div class="seg trindseg"><button type="button" class="trind${TR_IND === 'bb' ? ' on' : ''}" data-ind="bb">ボリンジャー</button><button type="button" class="trind${TR_IND === 'ma3' ? ' on' : ''}" data-ind="ma3">移動平均線3本<br><small>5・25・75</small></button></div>
     ${`<p class="trmaleg"${TR_IND === 'ma3' ? '' : ' hidden'}><span><i style="background:${TR_MA_COL.s}"></i>短期 5</span><span><i style="background:${TR_MA_COL.m}"></i>中期 25</span><span><i style="background:${TR_MA_COL.l}"></i>長期 75</span></p>`}
-    <div class="trtvhd"><span>${tfName(TR_TF)}チャート</span><span class="trtvbtns"><label class="btn fsbtn trshot">📷 画像を保存<input type="file" accept="image/*" class="tr-shot" hidden></label><button class="btn fsbtn" id="tr-1m-fs" type="button">⤢ 全画面</button></span></div>${tvVbarHtml()}<div class="trtv" id="tr-1m" style="height:max(620px,85vh)"></div>
+    <div class="trtvhd"><span>${trSym()[1]}・${tfName(TR_TF)}チャート</span><span class="trtvbtns"><label class="btn fsbtn trshot">📷 画像を保存<input type="file" accept="image/*" class="tr-shot" hidden></label><button class="btn fsbtn" id="tr-1m-fs" type="button">⤢ 全画面</button></span></div>${tvVbarHtml()}<div class="trtv" id="tr-1m" style="height:max(620px,85vh)"></div>
     <button type="button" class="btn trbig t1qbtn" id="t1q-open">❓ チャートを見ながら質問に答える<small>MACD・中期の線・RSIなど6問を3択で。上げ・下げの形を数えます</small></button>
     <div id="tr1m-sum">${tr1mSumHtml()}</div></div>`;
 }
@@ -2910,7 +2915,7 @@ function trMountTv(target) {   // target を渡すとその枠に描く（全画
     const w = document.createElement('div'); w.className = 'tradingview-widget-container__widget'; w.style.height = '100%'; c.appendChild(w);
     const s = document.createElement('script'); s.async = true; s.src = src; s.textContent = JSON.stringify(cfg); c.appendChild(s); box.appendChild(c); };
   put('tr-1m', 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js',
-    {symbol: 'OANDA:JP225USD', interval: TR_TF, timezone: 'Asia/Tokyo', style: '1', locale: 'ja', autosize: true, theme: dark ? 'dark' : 'light',
+    {symbol: trSym()[2], interval: TR_TF, timezone: 'Asia/Tokyo', style: '1', locale: 'ja', autosize: true, theme: dark ? 'dark' : 'light',
       allow_symbol_change: false, hide_side_toolbar: true, hide_volume: true,   // 出来高は出さない（2026-11-25 オーナー指定）
       hide_legend: true,   // 左上の名前の欄を出さない＝タップしても目・歯車・ごみ箱の小さな帯が出ない（2026-11-25 オーナー指定）
       // 線の種類（2026-11-25）：5つ全部を一度に指定すると、無料の埋め込みでは後ろの指標（ボリンジャー・MACD・RSI）が出なかった。
@@ -3262,7 +3267,7 @@ document.addEventListener('change', async e => {
   const f = inp.files[0]; inp.value = ''; if (!f) return;
   let d; try { d = await trShrink(f); } catch (err) { alert('画像を読み込めませんでした：' + err.message); return; }
   TR_SHOT = `shot_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.jpg`; await trImgPut(TR_SHOT, d);
-  const auto = [`${tfName(TR_TF)}チャート`, tr1mText()].filter(Boolean).join('／'), c = trCloud();
+  const auto = [`${trSym()[1]}・${tfName(TR_TF)}チャート`, tr1mText()].filter(Boolean).join('／'), c = trCloud();
   openModal('チャートの画像を保存', `<img class="trimgfull" src="${d}" alt="選んだ画像" style="max-height:34vh;object-fit:contain">
     <label class="trshotl">コメント<textarea id="tr-shot-memo" rows="3" placeholder="例：MACDがゴールデンクロス目前。25本線の上で押し目待ち"></textarea></label>
     <label class="trshotl"><input type="checkbox" id="tr-shot-auto" checked> 自動で添える：<small>${auto}</small></label>
@@ -3273,7 +3278,7 @@ document.addEventListener('change', async e => {
 document.addEventListener('click', e => {
   if (e.target.closest('#tr-shot-cancel')) { TR_SHOT = null; $('#modal').classList.remove('on'); return; }
   if (!e.target.closest('#tr-shot-save') || !TR_SHOT) return;
-  const memo = [($('#tr-shot-memo').value || '').trim(), $('#tr-shot-auto').checked ? `［${[`${tfName(TR_TF)}チャート`, tr1mText()].filter(Boolean).join('／')}］` : ''].filter(Boolean).join('\n');
+  const memo = [($('#tr-shot-memo').value || '').trim(), $('#tr-shot-auto').checked ? `［${[`${trSym()[1]}・${tfName(TR_TF)}チャート`, tr1mText()].filter(Boolean).join('／')}］` : ''].filter(Boolean).join('\n');
   const now = Date.now(), L = trGet('trLog', []);
   L.push({id: now, k: 'note', date: trToday(), t: nowHM(), memo, imgs: [TR_SHOT], u: now});
   const q = trGet('trImgQ', []) || []; if (!q.includes(TR_SHOT)) q.push(TR_SHOT); trSet('trImgQ', q);
@@ -3374,7 +3379,7 @@ document.addEventListener('click', e => {
   else if (e.target.closest('.trdel')) { const id = +e.target.closest('.trdel').dataset.id; if (confirm('この記録を削除しますか？')) { trSet('trLog', trGet('trLog', []).filter(r => r.id !== id)); const dl = trGet('trDel', {}) || {}; dl[id] = Date.now(); trSet('trDel', dl); trSync(); if (TR_EDIT === id) trEndEdit(); else renderTrade(); } }
   else if (e.target.closest('.tredit')) trStartEdit(+e.target.closest('.tredit').dataset.id);
   else if (e.target.closest('#tr-cancel')) trEndEdit();
-  else if (e.target.closest('#tr-1m-fs')) openFs(`日経225（${tfName(TR_TF)}・MACD・ボリンジャー・RSI）`, 'tv-tr');
+  else if (e.target.closest('#tr-1m-fs')) openFs(`${trSym()[1]}（${tfName(TR_TF)}・MACD・${TR_IND === 'bb' ? 'ボリンジャー' : '移動平均線'}・RSI）`, 'tv-tr');
   else if (e.target.closest('.tabj')) {
     const to = e.target.closest('.tabj').dataset.jump, pg = $('#p-trade');
     if (to === 'rec') { if (pg.classList.contains('trgate')) pg.classList.add('trrec'); $('#tr-recbox').scrollIntoView({behavior: 'smooth', block: 'start'}); setTimeout(() => (TR_MODE === 'note' ? $('#tr-memo') : $('#tr-amt')).focus({preventScroll: true}), 450); }
@@ -3417,7 +3422,8 @@ document.addEventListener('click', e => {
     trSet('trClaudeChat', v.split('?')[0]); const m = e.target.closest('.trmat'); if (m) m.outerHTML = trClaudeHtml(); $('#tr-claude-msg').innerHTML = '<span class="pos">登録しました。これからは、この会話で聞きます。</span>'; }
   else if (e.target.closest('#tr-chat-clear')) { trSet('trClaudeChat', ''); const m = e.target.closest('.trmat'); if (m) m.outerHTML = trClaudeHtml(); }
   else if (e.target.closest('.trind')) { TR_IND = e.target.closest('.trind').dataset.ind; trSet('trInd', TR_IND); document.querySelectorAll('.trind').forEach(b => b.classList.toggle('on', b.dataset.ind === TR_IND)); document.querySelectorAll('.trmaleg').forEach(x => x.hidden = TR_IND !== 'ma3'); trMountTv(); }
-  else if (e.target.closest('.trtf')) { TR_TF = e.target.closest('.trtf').dataset.tf; trSet('trTf', TR_TF); document.querySelectorAll('.trtf').forEach(b => b.classList.toggle('on', b.dataset.tf === TR_TF)); const hd = $('.trtvhd span'); if (hd) hd.textContent = `${tfName(TR_TF)}チャート`; trMountTv(); tr1mSave(); }
+  else if (e.target.closest('.trtf')) { TR_TF = e.target.closest('.trtf').dataset.tf; trSet('trTf', TR_TF); document.querySelectorAll('.trtf').forEach(b => b.classList.toggle('on', b.dataset.tf === TR_TF)); const hd = $('.trtvhd span'); if (hd) hd.textContent = `${trSym()[1]}・${tfName(TR_TF)}チャート`; trMountTv(); tr1mSave(); }
+  else if (e.target.closest('.trsym')) { TR_SYM = e.target.closest('.trsym').dataset.sym; trSet('trSym', TR_SYM); document.querySelectorAll('.trsym').forEach(b => b.classList.toggle('on', b.dataset.sym === TR_SYM)); const hd = $('.trtvhd span'); if (hd) hd.textContent = `${trSym()[1]}・${tfName(TR_TF)}チャート`; trMountTv(); }
   else if (e.target.closest('.trcopy')) { const txt = trClaudePrompt(e.target.closest('.trcopy').dataset.kind), done = () => { $('#tr-claude-msg').innerHTML = '<span class="pos">質問文をコピーしました。Claude を開いて貼り付けてください。</span>'; };
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(done).catch(() => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }); }
   else if (e.target.closest('#tr-csv')) download('トレード記録', ['種類', '日付', '時刻', '損益', '方向', '根拠', 'メモ', 'その時点の合計（旧形式）'],
