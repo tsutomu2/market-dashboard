@@ -246,6 +246,7 @@ body.on-trade .tabj{display:inline-flex}
 .trqfull .tryn{margin-top:26px}.trqfull .tryn .trbig{min-height:88px;font-size:calc(var(--fs)*24px)}.trqfull .trrecbtn{margin:0;padding-right:90px}
 .trqsecret{position:fixed;right:0;bottom:0;width:80px;height:calc(80px + env(safe-area-inset-bottom));z-index:8;-webkit-tap-highlight-color:transparent}
 #p-trade.trrec .trqfull{display:none}
+.trguard{border-radius:12px;padding:14px 16px;margin:10px 0;line-height:1.6;font-size:calc(var(--fs)*15px)}.trguard.neg{background:var(--negbg);border:2px solid var(--neg)}.trguard.pos{background:var(--posbg);border:2px solid var(--pos)}.trguard .trgt{font-size:calc(var(--fs)*22px);font-weight:800;margin-bottom:4px}
 .trmsg{padding:12px 14px;border-radius:10px;margin:10px 0;font-size:calc(var(--fs)*15px);line-height:1.6}.trmsg.neg{background:var(--negbg)}.trmsg.pos{background:var(--posbg)}
 .trapps{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
 .trform{display:flex;flex-direction:column;gap:10px;max-width:520px}
@@ -2056,12 +2057,17 @@ const TR_Q = [
     stop: '逆張りは、流れが続くと損が一気に広がりやすく、損切りも遅れがちです。流れの向きに入るか、反転の形（安値の切り上げ・高値の切り下げ、MACDのクロスなど）が出てから入りましょう。', cool: 0},
   {k: 'stop', pos: '損切りの価格を、注文の前に決めていますか？', neg: '損切りの価格を決めないまま入ろうとしていますか？',
     stop: '損切りを決めずに入ると、損が広がったときに逃げ遅れます。「ここまで来たら切る」価格を決めてから注文してください。', cool: 0},
-  {k: 'size', pos: '1回の損失が、資金の1〜2%以内に収まる量ですか？', neg: '損を取り返すために、いつもより大きな量で入ろうとしていますか？',
-    stop: '量を増やして取り返そうとすると、1回の負けで大きく崩れます。いつもの量、または損失が資金の1〜2%に収まる量に戻してください。', cool: 3},
+  // 枚数（2026-12-02 オーナー指定「失敗をしないように」：12/1は −3万3千円のあと240〜480枚に増やし、7分で約13万円振れた）
+  {k: 'size', pos: '入る枚数は、持っている分と合わせて50枚以下ですか？（負けたあとも増やさない）', neg: '負けを取り返すために、前より枚数を増やそうとしていますか？',
+    sub: '12/1は −3万3千円のあと240〜480枚に増やし、7分で約13万円振れた。1回の損失は資金の1%（1万円）まで',
+    stop: '枚数を増やして取り返そうとするのが、いちばん大きく負ける形です（12/1：+6万1千円から7分で約 −7万1千円）。合計50枚以下に戻してください。', cool: 10},
   {k: 'target', pos: '利益を確定する目標（価格か条件）を決めていますか？', neg: 'どこで利益を確定するか、決めていませんか？',
     stop: '出口を決めていないと、利益が出てもずるずる持ち続けて、利益を逃しがちです。目標の価格か条件を決めてから入りましょう。', cool: 0},
   {k: 'limit', pos: '今日の損失は、決めておいた1日の上限より少ないですか？', neg: '今日はもう、決めておいた1日の損失の上限を超えていますか？',
     stop: '1日の上限を超えた日は、そこで終わりにするのがルールです。今日の取引は終了して、また明日にしましょう。', cool: 60},
+  // 勝ち逃げ（2026-12-02 オーナー指定）：12/1は 0:22 に +6万1千円まで勝っていたのに続け、−3万7千円で終わった
+  {k: 'win', pos: '今日の勝ちは、まだ +2万円（勝ち逃げの目安）に届いていませんか？', neg: '今日はもう +2万円以上勝っていますか？',
+    stop: '勝っている日にやめずに続けて、勝ちを全部失うのがいちばん多い負け方です（12/1：0:22に +6万1千円 → 1:17に −3万7千円）。今日は勝ち逃げで終わりにしましょう。', cool: 60},
   {k: 'event', pos: '重要な発表（日銀・米国の雇用統計・CPIなど）の直前ではないことを確認しましたか？', neg: '大きな発表の直前など、値動きが荒れやすい時間帯ですか？',
     stop: '発表の前後は値が飛びやすく、損切りが思った価格でできないことがあります。発表が終わって落ち着いてから入りましょう。', cool: 0},
   {k: 'env', pos: '今日の地合い（このアプリの構え・前夜の米国）を確認しましたか？', neg: '地合いを確認しないまま始めようとしていますか？',
@@ -2154,9 +2160,35 @@ function trHabitHtml(open) {
     <ol class="trhabrule"><li><b>買うのは下がってきたところ</b>：中期の線（ボリンジャーの真ん中・25本線）・前の安値・−2σまで来て下げ止まり、MACDのゴールデンクロスが確定してから。上がったところは追わない</li>
       <li><b>損切りは入る前に値段で決める</b>：前の安値の少し下。そこまでの損が許せる額に収まるロット数にする（CFD計算タブ）。決めた値段までは怖くても切らない、決めた値段に来たら必ず切る</li>
       <li><b>上げの日は売らない</b>：損切りの直後に逆の方向へ入らない（ドテン禁止）。入り直すのは同じ方向で、また下で止まってから</li>
-      <li><b>1日の損失上限に来たら、その日は終わり</b></li></ol></details>`;
+      <li><b>枚数は合計50枚まで。負けたあとに増やさない</b>：取り返そうと増やすと、少しの逆行で資金の1割が動く（12/1：240〜480枚にして7分で約13万円の振れ）</li>
+      <li><b>やめどころは先に決める</b>：1日の損失 −8,000円、勝ち +2万円（勝ち逃げ）、23:30以降は入らない。どれかに来たらアプリが「今日はここで終わり」を出す</li></ol></details>`;
 }
 document.addEventListener('click', e => { const sm = e.target.closest('#tr-hab > summary'); if (sm) TR_HAB = !sm.parentNode.open; });
+
+/* ---- 1日の止めどころ（2026-12-02 オーナー指定「アプリに入れて失敗をしないように」） ----
+   記録した今日の損益（朝6時〜翌朝6時）が −8,000円以下（上限）か +2万円以上（勝ち逃げ）、または 23:30〜翌6:00 は、
+   チェックを始めずに「今日はここで終わり」を出す。時間割・分足チャートも隠す（記録だけはできる）。隠れコマンドは効かない */
+const TR_GUARD = {loss: -8000, win: 20000, cut: 23 * 60 + 30, open: 6 * 60, lots: 50};
+function trSession() { const n = new Date(), s = new Date(n.getTime() - TR_GUARD.open * 60000); s.setHours(Math.floor(TR_GUARD.open / 60), TR_GUARD.open % 60, 0, 0); return s; }
+function trTodayPnl() {   // 記録から今日（朝6時から）の損益。「今日の合計」があればその値
+  const s = trSession(), sd = isoD(s), rows = trRows().filter(r => { const d = new Date(`${r.date}T${r.t || '00:00'}:00`); return d >= s; });
+  const day = rows.filter(r => r.k === 'day' && r.date === sd).slice(-1)[0];
+  const tr = rows.filter(r => trIsTrade(r));
+  return {pnl: day ? day.amt : tr.reduce((a, r) => a + (r.diff || 0), 0), n: tr.length, has: !!day || tr.length > 0};
+}
+function trGuard() {
+  const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), t = trTodayPnl();
+  const state = t.pnl <= TR_GUARD.loss ? 'loss' : t.pnl >= TR_GUARD.win ? 'win' : (m >= TR_GUARD.cut || m < TR_GUARD.open) ? 'late' : null;
+  return {state, ...t};
+}
+function trGuardHtml(g) {
+  const ttl = {loss: '1日の損失の上限に来ました', win: '勝ち逃げの目安 +2万円に届きました', late: '23:30を過ぎました'}[g.state];
+  const why = {loss: `記録した今日の損益は <b class="neg">${yen0(g.pnl)}</b>（上限 ${yen0(TR_GUARD.loss)}）。ここから取り返そうとして枚数を増やすのが、いちばん大きく負ける形です。`,
+    win: `記録した今日の損益は <b class="pos">${yen0(g.pnl)}</b>。12/1は 0:22 に +6万1千円まで勝っていたのに続けて、−3万7千円で終わりました。勝ちを守るのも腕のうちです。`,
+    late: '深夜は値が薄く、疲れて判断も雑になります。12/1の負けはすべて0時以降（−7万3千円）でした。'}[g.state];
+  return `<div class="trguard ${g.state === 'win' ? 'pos' : 'neg'}"><div class="trgt">${g.state === 'win' ? '🎉' : '⛔'} 今日はここで終わり</div><b>${ttl}</b><p>${why}</p>
+    <p class="note">新しく入れるのは、あすの朝6時から。決めた数字：1日の損失 ${yen0(TR_GUARD.loss)}・勝ち逃げ ${yen0(TR_GUARD.win)}・23:30以降は入らない・合計${TR_GUARD.lots}枚まで。損益はこのアプリに記録した取引から計算しています（記録していない取引は数えられません）。</p></div>`;
+}
 
 let TR_SECRET = {n: 0, t: 0};
 function trSecretTap() {   // 隠れコマンド：右下を3秒以内に5回たたくと、チェックを通過したことにする（2026-12-01 オーナー指定）
@@ -2192,6 +2224,9 @@ function renderTrCheck() {
     if (q0 && trGet('trCool', 0) > lastNg.t + q0.cool * 60000) trSet('trCool', lastNg.t + q0.cool * 60000); }   // 待ち時間を短くしたとき、前の長い待ちを持ち越さない
   const cool = trGet('trCool', 0), left = Math.ceil((cool - Date.now()) / 60000);
   // 開いたら、まずチェック（2026-11-25 オーナー指定）。通過するまで時間割・判断材料・アプリのボタンは出さない
+  const guard = trGuard();
+  if (guard.state && TRS.status !== 'q') TRS = {status: 'guard', g: guard};
+  else if (!guard.state && TRS.status === 'guard') TRS = {status: 'start'};
   if (TRS.status === 'start' && IS_TABLET && !TRS.force) TRS = {status: 'done', tablet: true};
   if (TRS.status === 'start') {
     const pass = trGet('trChecks', []).filter(c => c.ok).slice(-1)[0];
@@ -2204,7 +2239,9 @@ function renderTrCheck() {
   const habOpen = TR_HAB ?? (TRS.status === 'start' || TRS.status === 'stop' || (TRS.status === 'q' && TRS.i === 0));
   const head = `<h2>トレード前チェック</h2>${trHabitHtml(habOpen)}<p class="note">${TR_Q.length}問に「はい」「いいえ」で答えます。毎回いくつかの質問は逆の聞き方になるので、よく読んで答えてください。今日のチェック：通過 ${today.filter(c => c.ok).length}回・中止 ${today.filter(c => !c.ok).length}回</p>${TRS.status !== 'done' ? `<p class="note">チェックを通過すると、今日の時間割・判断材料・アプリを開くボタンが表示されます。</p>` : ''}`;
   const recOnly = TRS.status !== 'done' ? `<p class="trrecbtn"><button class="btn" id="tr-reconly" type="button">📝 損益の記録だけする（取引はしない）</button></p>` : '';
-  if (TRS.status === 'start') {
+  if (TRS.status === 'guard') {
+    box.innerHTML = `<h2>トレード前チェック</h2>` + trGuardHtml(TRS.g) + trHabitHtml(TR_HAB ?? false) + recOnly;
+  } else if (TRS.status === 'start') {
     box.innerHTML = head + (left > 0
       ? `<div class="trmsg neg">待ち時間中です。あと約${left}分たってから、もう一度チェックしてください。</div><button class="btn trbig" disabled>チェックを始める</button>`
       : `<button class="btn trbig trgo" id="tr-start" type="button">チェックを始める</button>`) + recOnly;   // 待ち時間中だけ出る（それ以外は開いたらすぐ質問へ）
@@ -2214,6 +2251,7 @@ function renderTrCheck() {
     if (q.k === 'trend') { try { const t = techSeries(), i = t.c.length - 1, up25 = t.ma25[i] > t.ma25[i - 5], above = t.c[i] > t.ma25[i], gc = t.ma5[i] > t.ma25[i];
       const tr = above && up25 && gc ? '上げの流れ' : !above && !up25 && !gc ? '下げの流れ' : 'はっきりしない（もみ合い・転換点）';
       sub = `参考（日足・${md(t.dates[i])}）：${tr}。終値は25日線の${above ? '上' : '下'}、25日線は${up25 ? '上向き' : '下向き'}、5日線は25日線の${gc ? '上' : '下'}。分足では、移動平均の向きと価格の位置・高値安値の切り上げ／切り下げで流れを確かめます。`; } catch (e) { /* 読み込み前 */ } }
+    if (q.k === 'limit' || q.k === 'win') { const t = trTodayPnl(); sub = t.has ? `参考：記録した今日（朝6時から）の損益 ${yen0(t.pnl)}（取引${t.n}回）。上限 ${yen0(TR_GUARD.loss)}・勝ち逃げ ${yen0(TR_GUARD.win)}` : '参考：今日（朝6時から）の取引の記録はまだありません。'; }
     if (q.k === 'event') sub = schedText() || '今日は大きな発表の予定はありません（上の「今日の時間割」）。';
     if (q.k === 'env') { try { const sg = buildSignals(), lit = sg.crash.filter(x => x.st === 'on').length, okN = sg.rebound.filter(x => x.st === 'ok').length;
       sub = `参考：今日の構えは「${lit >= JUDGE.defendCrash && okN === 0 ? '守り' : lit <= JUDGE.attackCrash && okN >= JUDGE.attackRebound ? '攻め' : '中立'}」（急落サイン ${lit}/8・反発条件 ${okN}/${sg.rebound.length}）`; } catch (e) { /* データ読み込み前 */ } }
@@ -2687,7 +2725,10 @@ function mountEvTv() {
 }
 setInterval(() => { if ($('#p-trade') && $('#p-trade').classList.contains('on')) renderSched(); }, 60000);
 setInterval(() => {   // 待ち時間が終わったら、自動で質問に戻す（ストップ画面・待ち画面のとき）
-  if (!$('#p-trade') || !$('#p-trade').classList.contains('on') || !['start', 'stop'].includes(TRS.status)) return;
+  if (!$('#p-trade') || !$('#p-trade').classList.contains('on')) return;
+  const gs = trGuard().state;   // 1日の止めどころ：時刻や記録で状態が変わったら描き直す（質問の途中は待つ）
+  if ((gs && !['guard', 'q'].includes(TRS.status)) || (!gs && TRS.status === 'guard')) { renderTrCheck(); return; }
+  if (!['start', 'stop'].includes(TRS.status)) return;
   const left = trGet('trCool', 0) - Date.now();
   if (TRS.status === 'stop' && left <= 0) TRS = {status: 'start'};
   renderTrCheck();
