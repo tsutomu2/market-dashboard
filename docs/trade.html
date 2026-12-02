@@ -255,7 +255,7 @@ body.on-trade .tabj{display:inline-flex}
 .mistl{list-style:none;padding:0;margin:6px 0}.mistl li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .mistn{flex:0 0 auto;min-width:46px;text-align:center;font-weight:700;color:#fff;background:var(--neg);border-radius:8px;padding:3px 6px;font-size:calc(var(--fs)*13px)}
 .mistl .mrule{color:var(--accent);font-size:calc(var(--fs)*13px)}.mistl .mex{color:var(--muted);font-size:calc(var(--fs)*12px)}
-#tr-mist{border-color:var(--neg)}#tr-mist h2{color:var(--neg)}
+#tr-mist{border-color:var(--neg)}.mof{font-size:calc(var(--fs)*13px);color:var(--neg);margin-top:2px}#tr-mist h2{color:var(--neg)}
 .trform textarea{font:inherit;font-size:calc(var(--fs)*16px);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);resize:vertical}
 /* 記録の種類（2026-11-25 オーナー指定）：取引＝根拠と損益／今日の合計／気づき を別々に記録 */
 .trmode{display:grid;grid-template-columns:1fr 1fr 1fr;width:100%;box-sizing:border-box;margin-bottom:6px}.trmode button{padding:8px 4px;line-height:1.3;font-weight:700}.trmode small{font-weight:400;font-size:calc(var(--fs)*11px)}
@@ -2059,9 +2059,9 @@ const TR_Q = [
   {k: 'stop', pos: '損切りの価格を、注文の前に決めていますか？', neg: '損切りの価格を決めないまま入ろうとしていますか？',
     stop: '損切りを決めずに入ると、損が広がったときに逃げ遅れます。「ここまで来たら切る」価格を決めてから注文してください。', cool: 0},
   // 枚数（2026-12-02 オーナー指定「失敗をしないように」：12/1は −3万3千円のあと240〜480枚に増やし、7分で約13万円振れた）
-  {k: 'size', pos: '入る枚数は、持っている分と合わせて50枚以下ですか？（負けたあとも増やさない）', neg: '負けを取り返すために、前より枚数を増やそうとしていますか？',
+  {k: 'size', pos: '入る枚数は、持っている分と合わせて160枚以下ですか？（負けたあとも増やさない）', neg: '負けを取り返すために、前より枚数を増やそうとしていますか？',
     sub: '12/1は −3万3千円のあと240〜480枚に増やし、7分で約13万円振れた。1回の損失は資金の1%（1万円）まで',
-    stop: '枚数を増やして取り返そうとするのが、いちばん大きく負ける形です（12/1：+6万1千円から7分で約 −7万1千円）。合計50枚以下に戻してください。', cool: 10},
+    stop: '枚数を増やして取り返そうとするのが、いちばん大きく負ける形です（12/1：240〜480枚にして +6万1千円から7分で約 −7万1千円）。合計160枚以下に戻してください。', cool: 10},
   {k: 'target', pos: '利益を確定する目標（価格か条件）を決めていますか？', neg: 'どこで利益を確定するか、決めていませんか？',
     stop: '出口を決めていないと、利益が出てもずるずる持ち続けて、利益を逃しがちです。目標の価格か条件を決めてから入りましょう。', cool: 0},
   {k: 'limit', pos: '今日の損失は、決めておいた1日の上限より少ないですか？', neg: '今日はもう、決めておいた1日の損失の上限を超えていますか？',
@@ -2161,7 +2161,7 @@ function trHabitHtml(open) {
     <ol class="trhabrule"><li><b>買うのは下がってきたところ</b>：中期の線（ボリンジャーの真ん中・25本線）・前の安値・−2σまで来て下げ止まり、MACDのゴールデンクロスが確定してから。上がったところは追わない</li>
       <li><b>損切りは入る前に値段で決める</b>：前の安値の少し下。そこまでの損が許せる額に収まるロット数にする（CFD計算タブ）。決めた値段までは怖くても切らない、決めた値段に来たら必ず切る</li>
       <li><b>上げの日は売らない</b>：損切りの直後に逆の方向へ入らない（ドテン禁止）。入り直すのは同じ方向で、また下で止まってから</li>
-      <li><b>枚数は合計50枚まで。負けたあとに増やさない</b>：取り返そうと増やすと、少しの逆行で資金の1割が動く（12/1：240〜480枚にして7分で約13万円の振れ）</li>
+      <li><b>枚数は合計160枚まで。負けたあとに増やさない</b>：取り返そうと増やすと、少しの逆行で資金の1割が動く（12/1：240〜480枚にして7分で約13万円の振れ）</li>
       <li><b>やめどころは先に決める</b>：1日の損失 −8,000円、勝ち +2万円（勝ち逃げ）、23:30以降は入らない。どれかに来たらアプリが「今日はここで終わり」を出す</li></ol></details>`;
 }
 document.addEventListener('click', e => { const sm = e.target.closest('#tr-hab > summary'); if (sm) TR_HAB = !sm.parentNode.open; });
@@ -2169,7 +2169,7 @@ document.addEventListener('click', e => { const sm = e.target.closest('#tr-hab >
 /* ---- 1日の止めどころ（2026-12-02 オーナー指定「アプリに入れて失敗をしないように」） ----
    記録した今日の損益（朝6時〜翌朝6時）が −8,000円以下（上限）か +2万円以上（勝ち逃げ）、または 23:30〜翌6:00 は、
    チェックを始めずに「今日はここで終わり」を出す。時間割・分足チャートも隠す（記録だけはできる）。隠れコマンドは効かない */
-const TR_GUARD = {loss: -8000, win: 20000, cut: 23 * 60 + 30, open: 6 * 60, lots: 50};
+const TR_GUARD = {loss: -8000, win: 20000, cut: 23 * 60 + 30, open: 6 * 60, lots: 160};   // 枚数は2026-12-02 オーナー指定で50→160
 function trSession() { const n = new Date(), s = new Date(n.getTime() - TR_GUARD.open * 60000); s.setHours(Math.floor(TR_GUARD.open / 60), TR_GUARD.open % 60, 0, 0); return s; }
 function trTodayPnl() {   // 記録から今日（朝6時から）の損益。「今日の合計」があればその値
   const s = trSession(), sd = isoD(s), rows = trRows().filter(r => { const d = new Date(`${r.date}T${r.t || '00:00'}:00`); return d >= s; });
@@ -3237,7 +3237,8 @@ function renderTrReview() {
   const sm = trGet('trSummary', null), on = trCloud().url && trCloud().key, okv = trGet('trSummaryOk', 0);
   const esc = v => String(v ?? '').replace(/[<>&]/g, c => ({'<': '&lt;', '>': '&gt;', '&': '&amp;'}[c]));
   const ms = (sm && Array.isArray(sm.mistakes) ? sm.mistakes : []).slice().sort((a, b) => (b.count || 0) - (a.count || 0) || String(b.last || '').localeCompare(String(a.last || '')));
-  const li = (m, ex) => `<li><span class="mistn">${m.count || 0}回</span><div><b>${esc(m.name)}</b>${m.last ? ` <small class="muted">最後 ${md(m.last)}</small>` : ''}${m.rule ? `<div class="mrule">→ ${esc(m.rule)}</div>` : ''}${ex && (m.examples || []).length ? `<div class="mex">${m.examples.slice(0, 2).map(esc).join('<br>')}</div>` : ''}</div></li>`;
+  const of = Number(sm && sm.of) || 0;   // 負けの総回数（2026-12-02 オーナー指定「30回中20回の負けがそれ、のように」）
+  const li = (m, ex) => `<li><span class="mistn">${m.count || 0}回</span><div><b>${esc(m.name)}</b>${m.last ? ` <small class="muted">最後 ${md(m.last)}</small>` : ''}${of ? `<div class="mof">負け${of}回中 <b>${m.count || 0}回</b>（${Math.round((m.count || 0) / of * 100)}%）がこれ</div>` : ''}${m.rule ? `<div class="mrule">→ ${esc(m.rule)}</div>` : ''}${ex && (m.examples || []).length ? `<div class="mex">${m.examples.slice(0, 2).map(esc).join('<br>')}</div>` : ''}</div></li>`;
   const mi = $('#tr-mist');
   if (mi) mi.innerHTML = ms.length ? `<h2>⚠ 同じ失敗に注意（多い順）</h2><ul class="mistl">${ms.slice(0, 3).map(m => li(m, false)).join('')}</ul><p class="note">${esc(sm.day ? md(sm.day) + 'までの記録から、Claude が毎朝まとめています。' : '')}くわしくは「損益履歴」の振り返り。</p>` : '';
   const rv = $('#tr-review'); if (!rv) return;
