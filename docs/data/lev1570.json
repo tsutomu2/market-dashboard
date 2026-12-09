@@ -218,5 +218,16 @@
 "buy_amt": 147592562000,
 "ratio": 13.11,
 "ratio_seido": 8.78
+},
+{
+"date": "2026-12-08",
+"sell": 181589,
+"buy": 2287396,
+"sell_seido": 181226,
+"buy_seido": 1526225,
+"sell_amt": 10462296545,
+"buy_amt": 147400294740,
+"ratio": 12.6,
+"ratio_seido": 8.42
 }
 ]
