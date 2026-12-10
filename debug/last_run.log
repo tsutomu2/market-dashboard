@@ -1,7 +1,8 @@
-2026-12-10 12:34 JST
+2026-12-10 18:41 JST
 fred: 19256 closes
-short: 0 days added
-lev1570: 0 days added
+investor 2026-12-04: {'foreign': -595737, 'individual': -260173, 'inv_trust': 714810, 'trust_bank': 479379, 'proprietary': -333934, 'business': 247830}
+short: 1 days added
+lev1570: 1 days added
 nikkei: 0 rows updated
-daily: nikkei=730, vix=773, usdjpy=747, nasdaq=751, sp500=751
+daily: nikkei=730, vix=773, usdjpy=747, nasdaq=752, sp500=751
 breadth: adr 30 rows, topix 30 rows

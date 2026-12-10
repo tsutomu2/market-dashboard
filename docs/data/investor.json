@@ -251,5 +251,16 @@
 "proprietary": 167856,
 "business": 293361,
 "src": "jpx"
+},
+{
+"week_end": "2026-12-04",
+"week_start": "2026-11-30",
+"foreign": -595737,
+"individual": -260173,
+"inv_trust": 714810,
+"trust_bank": 479379,
+"proprietary": -333934,
+"business": 247830,
+"src": "jpx"
 }
 ]
