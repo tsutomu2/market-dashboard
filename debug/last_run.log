@@ -1,8 +1,7 @@
-2026-12-17 18:41 JST
-fred: 19261 closes
-investor 2026-12-11: {'foreign': -531313, 'individual': 400127, 'inv_trust': 103543, 'trust_bank': 207221, 'proprietary': -587994, 'business': 309141}
-short: 1 days added
-lev1570: 1 days added
-nikkei: 0 rows updated
-daily: nikkei=730, vix=773, usdjpy=747, nasdaq=752, sp500=752
+2026-12-18 00:20 JST
+fred: 19262 closes
+short: 0 days added
+lev1570: 0 days added
+nikkei: 1 rows updated
+daily: nikkei=731, vix=774, usdjpy=747, nasdaq=752, sp500=752
 breadth: adr 30 rows, topix 30 rows
