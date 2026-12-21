@@ -561,6 +561,18 @@ def fred_closes() -> dict[str, float]:
     return out
 
 
+def saved_closes() -> dict[str, float]:
+    """FRED に接続できないとき用：保存済みの日経終値を集める（daily.json、その範囲より古い週は margin.json の値）。
+    これが無いと日次データが nikkei.json の分だけに縮み、評価損益率の推計も消えてしまう（2026-12-21 FRED が403）。"""
+    p = DATA / "daily.json"
+    out = dict(json.loads(p.read_text(encoding="utf-8")).get("nikkei", [])) if p.exists() else {}
+    first = min(out) if out else "9999"
+    for r in load_json("margin.json"):
+        if r.get("nikkei") and r["date"] < first:
+            out[r["date"]] = r["nikkei"]
+    return out
+
+
 def to_num(s: str) -> float | None:
     s = (s or "").replace(",", "").replace("%", "").replace("倍", "").strip()
     try:
@@ -675,6 +687,9 @@ def main() -> int:
         except Exception:  # noqa: BLE001
             errors += 1
             log(f"{name} failed:\n{traceback.format_exc()}")
+            if name == "fred":
+                closes = saved_closes()
+                log(f"fred: 保存済みの {len(closes)} 日分で代用")
     for name, fn in (("nikkei", update_nikkei), ("eval", estimate_eval), ("daily", update_daily), ("breadth", lambda _c: update_breadth())):
         try:
             fn(closes)
