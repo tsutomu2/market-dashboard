@@ -1,7 +1,7 @@
-2026-12-21 18:41 JST
+2026-12-21 18:44 JST
 fred failed:
 Traceback (most recent call last):
-  File "/home/runner/work/market-dashboard/market-dashboard/scripts/fetch.py", line 671, in main
+  File "/home/runner/work/market-dashboard/market-dashboard/scripts/fetch.py", line 683, in main
     closes = fred_closes()
              ^^^^^^^^^^^^^
   File "/home/runner/work/market-dashboard/market-dashboard/scripts/fetch.py", line 556, in fred_closes
@@ -13,9 +13,12 @@ Traceback (most recent call last):
     raise HTTPError(http_error_msg, response=self)
 requests.exceptions.HTTPError: 403 Client Error: Forbidden for url: https://fred.stlouisfed.org/graph/fredgraph.csv?id=NIKKEI225
 
-short: 1 days added
-lev1570: 1 days added
+fred: 保存済みの 737 日分で代用
+short: 0 days added
+lev1570: 0 days added
 nikkei: 0 rows updated
+daily usdjpy error: 403 Client Error: Forbidden for url: https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXJPUS
+daily nasdaq error: 403 Client Error: Forbidden for url: https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM
 daily sp500 error: 403 Client Error: Forbidden for url: https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500
-daily: nikkei=53, vix=771, usdjpy=743, nasdaq=750, sp500=749
+daily: nikkei=728, vix=771, usdjpy=743, nasdaq=750, sp500=749
 breadth: adr 30 rows, topix 30 rows
